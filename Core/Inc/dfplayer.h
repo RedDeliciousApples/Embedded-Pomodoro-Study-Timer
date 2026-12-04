@@ -31,6 +31,10 @@ typedef enum
     DFPLAYER_PLAY_FOLDER    = 0x0F,
     DFPLAYER_VOLUME_ADJUST  = 0x10,
     DFPLAYER_REPEAT_TRACK   = 0x11,
+    DFPLAYER_PLAY_MP3_FOLDER = 0x12,
+    DFPLAYER_PLAY_FOLDER_FILE = 0x14,
+    DFPLAYER_STOP           = 0x16,
+    DFPLAYER_RANDOM         = 0x18,
 
     // Queries
     DFPLAYER_QUERY_STATUS       = 0x42,
@@ -55,15 +59,25 @@ typedef enum
 
 } DFPlayer_Command;
 
+/* Source values for DFPLAYER_SET_SOURCE */
+#define DFPLAYER_SOURCE_USB     1U
+#define DFPLAYER_SOURCE_TF      2U
+#define DFPLAYER_SOURCE_AUX     3U
+#define DFPLAYER_SOURCE_SLEEP   4U
+#define DFPLAYER_SOURCE_FLASH   5U
+
 void Clock_Init(void);
 void UART_Init(void);
 void UART_SendChar(USART_TypeDef *uart, char c);
 void UART_SendHex(USART_TypeDef *uart, uint8_t value);
+void UART_SendNumber(USART_TypeDef *uart, uint32_t value);
 void UART_SendString(USART_TypeDef *uart, const char *str);
 
 int DFPlayer_Init(uint32_t timeout_ms, uint8_t volume);
 int DFPlayer_WaitInit(uint32_t timeout_ms);
 int DFPlayer_SendCommand(DFPlayer_Command cmd, uint16_t param);
 int DFPlayer_ReadResponse(void);
+int DFPlayer_PlayTrack(uint16_t track);
+void DFPlayer_FlushRx(void);
 
 #endif /* INC_DFPLAYER_H_ */

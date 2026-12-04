@@ -44,6 +44,6 @@ void play_random_track(uint8_t default_track)
     message[7] = (char)('0' + track);
     UART_SendString(USART2, message);
     UART_SendString(USART2, "Playing track...\r\n");
-    DFPlayer_SendCommand(DFPLAYER_PLAY_TRACK, (uint16_t)track);
+    DFPlayer_PlayTrack((uint16_t)track);
     UART_SendString(USART2, "Done!\r\n");
 }

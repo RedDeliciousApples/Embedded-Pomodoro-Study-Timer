@@ -9,7 +9,7 @@
 #define INC_WS2812B_H_
 
 #define SYSCLK 16000000
-#define NUM_LEDS 5
+#define NUM_LEDS 3
 #define BINARY_LOW_CCR1 6
 #define BINARY_HIGH_CCR1 13
 

@@ -8,11 +8,28 @@ uint32_t pwm_values[NUM_LEDS * 24 + 1];
 
 void sysclk_init()
 {
+	static int configured = 0;
+
+	// Reconfiguring MSIRANGE while the MSI is the system clock briefly stalls
+	// SYSCLK. Doing it on every LED update corrupted the last bytes of any
+	// UART message being sent at the same time, so only do it once.
+	if (configured)
+	{
+		return;
+	}
+
 	// MSI as system clock (16 MHz source)
 	RCC->CFGR &= ~(3 << 0);	// select MSI as sysclk
 	RCC->CR |= (1 << 3); //msi range selected by RCC->CR msirange
 	RCC->CR &= ~(15 << 4); //clear range
 	RCC->CR |= (8 << 4); //set to 16 mhz
+
+	// Wait until the new range is active
+	while (!(RCC->CR & RCC_CR_MSIRDY))
+	{
+	}
+
+	configured = 1;
 }
 
 void timer_init()

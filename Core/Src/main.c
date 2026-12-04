@@ -7,7 +7,8 @@
 #include "ws2812b.h"
 #include "rtc.h"
 
-#define TIMER_SECONDS 10U
+#define STUDY_SECONDS 15U
+#define BREAK_SECONDS 10U
 
 static int init_rng(void)
 {
@@ -47,7 +48,7 @@ int main(void)
     struct config {
         int volume;
         uint8_t track;
-    } my_config = {15, 1};
+    } my_config = {7, 1};
 
     HAL_Init();
     UART_Init();
@@ -57,7 +58,7 @@ int main(void)
     SystemCoreClockUpdate();
     HAL_InitTick(TICK_INT_PRIORITY);
 
-    if (!init_rtc(TIMER_SECONDS))
+    if (!init_rtc(STUDY_SECONDS))
     {
         UART_SendString(USART2, "RTC initialization failed\r\n");
         while (1) {}
@@ -71,18 +72,36 @@ int main(void)
     UART_SendString(USART2, "STM32 initialized!\r\n");
     DFPlayer_Init(3000, (uint8_t)my_config.volume);
 
+
+//    UART_SendString(USART2, "take a break...\r\n");
+//    HAL_Delay(500);
+//    DFPlayer_PlayTrack(4);
+
     while (1)
     {
         if(write_val == 1)
         {
-            if(rtc_event_count % 2 == 0) {
+            if(rtc_event_count % 2 != 0) {
+            	// Finished studying
+            	UART_SendString(USART2, "Finished studying\r\n");
                 write_sequence2();
+                UART_SendString(USART2, "Break time! \n Requesting track 4\r\n");
+                DFPlayer_SendCommand(DFPLAYER_SET_VOLUME, 10);
+                DFPlayer_PlayTrack(4);
+                //play_random_track(my_config.track);
+                init_rtc(BREAK_SECONDS);
             }
             else
             {
-                write_sequence1();
+            	// Finished break
+            	UART_SendString(USART2, "Finished break\r\n");
+                clear_LEDS();
+                DFPlayer_SendCommand(DFPLAYER_SET_VOLUME, 20);
+                play_random_track(my_config.track);
+                init_rtc(STUDY_SECONDS);
             }
-            play_random_track(my_config.track);
+
+
             write_val = 0;
         }
     }
