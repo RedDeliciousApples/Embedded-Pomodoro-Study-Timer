@@ -10,6 +10,48 @@
 #define STUDY_SECONDS 15U
 #define BREAK_SECONDS 10U
 
+volatile uint8_t reset_requested = 0;
+
+void init_pin_interrupts(void)
+{
+	// Peripheral Clocks
+	RCC->AHB2ENR |= RCC_AHB2ENR_GPIOCEN;
+	RCC->APB2ENR |= RCC_APB2ENR_SYSCFGEN;
+
+	// PC13 is digital input
+	GPIOC->MODER &= ~(3 << GPIO_MODER_MODE13_Pos);
+	GPIOC->PUPDR &= ~(3 << GPIO_PUPDR_PUPD13_Pos);
+
+	// Connect PC13 to EXTI13 (via SYSCFG)
+	SYSCFG->EXTICR[3] &= ~(15 << SYSCFG_EXTICR4_EXTI13_Pos);
+	SYSCFG->EXTICR[3] |= (2 << SYSCFG_EXTICR4_EXTI13_Pos);
+
+	// Enable falling edge detection and disable rising edge detection
+	EXTI->FTSR1 |= (1 << EXTI_FTSR1_FT13_Pos);
+	EXTI->RTSR1 &= ~(1 << EXTI_RTSR1_RT13_Pos);
+
+	// Clear pending flag
+	EXTI->PR1 = (1 << EXTI_PR1_PIF13_Pos);
+
+	// Allow interrupt
+	EXTI->IMR1 |= (1 << EXTI_IMR1_IM13_Pos);
+
+	// Enable interrupt in NVIC (based on EXTI15_10_IRQn = 40) ?
+	// Refer to page 210 of PM0214 Programming Manual
+	NVIC->ISER[1] =  (1 << 8);
+}
+
+void EXTI15_10_IRQHandler(void)
+{
+	if(EXTI->PR1 & (1 << EXTI_PR1_PIF13_Pos))
+	{
+		// Write 1 to clear
+		EXTI->PR1 = (1 << EXTI_PR1_PIF13_Pos);
+
+		reset_requested = 1;
+	}
+}
+
 static int init_rng(void)
 {
     uint32_t timeout;
@@ -53,7 +95,8 @@ int main(void)
     HAL_Init();
     UART_Init();
     init_PWM_DMA();
-    clear_LEDS();
+    write_sequence1();
+    init_pin_interrupts();
 
     SystemCoreClockUpdate();
     HAL_InitTick(TICK_INT_PRIORITY);
@@ -79,7 +122,17 @@ int main(void)
 
     while (1)
     {
-        if(write_val == 1)
+    	if(reset_requested)
+    	{
+    		reset_requested = 0;
+    		write_val = 0;
+    		rtc_event_count = 0;
+    		write_sequence1();
+    		DFPlayer_SendCommand(DFPLAYER_STOP, 0);
+    		init_rtc(STUDY_SECONDS);
+    	}
+
+        if(write_val == 1 && !reset_requested)
         {
             if(rtc_event_count % 2 != 0) {
             	// Finished studying
@@ -95,7 +148,7 @@ int main(void)
             {
             	// Finished break
             	UART_SendString(USART2, "Finished break\r\n");
-                clear_LEDS();
+                write_sequence1();
                 DFPlayer_SendCommand(DFPLAYER_SET_VOLUME, 20);
                 play_random_track(my_config.track);
                 init_rtc(STUDY_SECONDS);
