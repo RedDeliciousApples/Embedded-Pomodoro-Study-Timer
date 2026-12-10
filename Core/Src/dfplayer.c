@@ -406,14 +406,11 @@ int DFPlayer_Init(uint32_t timeout_ms, uint8_t volume)
 
     if (!ready)
     {
-        /* The module only sends 0x3F once after power-on. If the MCU was
-         * reset (but the module was not) we never see it, and the module may
-         * still consider itself busy. A reset puts both ends back in sync. */
-        UART_SendString(USART2, "Init message not seen, resetting module...\r\n");
-        DFPlayer_FlushRx();
-        DFPlayer_SendRaw(DFPLAYER_RESET, 0);
-        HAL_Delay(1000);
-        ready = DFPlayer_WaitInit(timeout_ms);
+//        UART_SendString(USART2, "Init message not seen, resetting module...\r\n");
+//        DFPlayer_FlushRx();
+//        DFPlayer_SendRaw(DFPLAYER_RESET, 0);
+//        HAL_Delay(1000);
+//        ready = DFPlayer_WaitInit(timeout_ms);
 
         if (!ready)
             UART_SendString(USART2, "Still no init message, continuing\r\n");
@@ -426,13 +423,13 @@ int DFPlayer_Init(uint32_t timeout_ms, uint8_t volume)
     UART_SendString(USART2, "Setting volume...\r\n");
     DFPlayer_SendCommand(DFPLAYER_SET_VOLUME, volume);
 
-    /* Diagnostic: how many files does the module actually see on the card? */
-    if (DFPlayer_Query(DFPLAYER_QUERY_TF_COUNT, &count))
-    {
-        UART_SendString(USART2, "TF card file count: ");
-        UART_SendNumber(USART2, count);
-        UART_SendString(USART2, "\r\n");
-    }
+
+//    if (DFPlayer_Query(DFPLAYER_QUERY_TF_COUNT, &count))
+//    {
+//        UART_SendString(USART2, "TF card file count: ");
+//        UART_SendNumber(USART2, count);
+//        UART_SendString(USART2, "\r\n");
+//    }
 
     return ready;
 }
@@ -465,8 +462,7 @@ int DFPlayer_SendCommand(DFPlayer_Command cmd, uint16_t param)
     {
         while ((HAL_GetTick() - last_done) < DFP_COMMAND_GAP_MS);
 
-        /* Throw away anything left over from a previous command so a stale
-         * ACK/NACK is never mistaken for the answer to this one. */
+        //flush previous command
         DFPlayer_FlushRx();
 
         for (int i = 0; i < 10; i++)

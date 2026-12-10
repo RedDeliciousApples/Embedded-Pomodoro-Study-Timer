@@ -90,7 +90,7 @@ int main(void)
     struct config {
         int volume;
         uint8_t track;
-    } my_config = {7, 1};
+    } my_config = {30, 1};
 
     HAL_Init();
     UART_Init();
@@ -119,7 +119,7 @@ int main(void)
 //    UART_SendString(USART2, "take a break...\r\n");
 //    HAL_Delay(500);
 //    DFPlayer_PlayTrack(4);
-
+    play_random_track(my_config.track);
     while (1)
     {
     	if(reset_requested)
@@ -130,6 +130,7 @@ int main(void)
     		write_sequence1();
     		DFPlayer_SendCommand(DFPLAYER_STOP, 0);
     		init_rtc(STUDY_SECONDS);
+    		play_random_track(my_config.track);
     	}
 
         if(write_val == 1 && !reset_requested)
@@ -139,7 +140,7 @@ int main(void)
             	UART_SendString(USART2, "Finished studying\r\n");
                 write_sequence2();
                 UART_SendString(USART2, "Break time! \n Requesting track 4\r\n");
-                DFPlayer_SendCommand(DFPLAYER_SET_VOLUME, 10);
+                DFPlayer_SendCommand(DFPLAYER_SET_VOLUME, 15);
                 DFPlayer_PlayTrack(4);
                 //play_random_track(my_config.track);
                 init_rtc(BREAK_SECONDS);
@@ -149,7 +150,7 @@ int main(void)
             	// Finished break
             	UART_SendString(USART2, "Finished break\r\n");
                 write_sequence1();
-                DFPlayer_SendCommand(DFPLAYER_SET_VOLUME, 20);
+                DFPlayer_SendCommand(DFPLAYER_SET_VOLUME, 30);
                 play_random_track(my_config.track);
                 init_rtc(STUDY_SECONDS);
             }
